@@ -14,6 +14,7 @@ void linkedList::insertTail(string data)
 {
     node* newnode = new node();
     newnode->data = data;
+    newnode->next = NULL;
 
     if (tail == NULL)
     {
@@ -72,25 +73,77 @@ int hash1::power(int c, int i)
     return power;
 }
 
-int hash1::hashFunction(string key, int slotsNum)
+int hash1::hashFunctionPower(string key, int slotsNum)
 {
-    int hashIndex = 0;
+    long long hashIndex = 0;
     int i = 0;
-
     for (char c: key)
     {
-        hashIndex += power(c, i) % 2147483647;
+        hashIndex += power((unsigned char)c, i) % 2147483647;
+        i++;
     }
+    long long r = hashIndex % slotsNum;
+    if (r < 0) r += slotsNum;
+    return (int)r;
+}
 
-    return hashIndex % slotsNum;
+int hash1::hashFunctionDJB2(string key, int slotsNum)
+{
+    unsigned long hash = 5381;
+    for (char c: key)
+    {
+        hash = ((hash << 5) + hash) + (unsigned char)c;
+    }
+    return (int)(hash % (unsigned long)slotsNum);
+}
+
+int hash1::hashFunctionSDBM(string key, int slotsNum)
+{
+    unsigned long hash = 0;
+    for (char c: key)
+    {
+        hash = (unsigned char)c + (hash << 6) + (hash << 16) - hash;
+    }
+    return (int)(hash % (unsigned long)slotsNum);
+}
+
+int hash1::hashFunctionXOR(string key, int slotsNum)
+{
+    unsigned int hash = 0;
+    for (char c: key)
+    {
+        hash ^= (unsigned char)c;
+        hash = (hash << 1) | (hash >> 31);
+    }
+    return (int)(hash % (unsigned int)slotsNum);
+}
+
+int hash1::hashFunctionSUM(string key, int slotsNum)
+{
+    unsigned long sum = 0;
+    for (char c: key)
+    {
+        sum += (unsigned char)c;
+        sum *= 131u;
+    }
+    return (int)(sum % (unsigned long)slotsNum);
+}
+
+int hash1::hashFunction(string key, int slotsNum)
+{
+    if (hashType == 1) return hashFunctionDJB2(key, slotsNum);
+    if (hashType == 2) return hashFunctionSDBM(key, slotsNum);
+    if (hashType == 3) return hashFunctionXOR(key, slotsNum);
+    if (hashType == 4) return hashFunctionSUM(key, slotsNum);
+    return hashFunctionPower(key, slotsNum);
 }
 
 void hash1::add(string key)
 {
     int index = hashFunction(key, numSlots);
-
-    //hashtable[index] = key;
+    if (hashtable[index].getLength() > 0) collisions++;
     hashtable[index].insertTail(key);
+    inserted++;
 
 }
 
@@ -135,12 +188,57 @@ void hash1::calculateSD()
     }
     
     mean = sum / numSlots;
-    //cout<<mean<< endl;
-
+    
     for (int i = 0; i < numSlots; i++) 
     {
         standardDeviation += ((hashtable[i].getLength() - mean) * (hashtable[i].getLength() - mean));
     }
 
     cout << sqrt(standardDeviation / numSlots) << endl;
+}
+
+void hash1::setHashType(int t)
+{
+    hashType = t;
+}
+
+string hash1::getHashTypeName()
+{
+    if (hashType == 1) return "DJB2";
+    if (hashType == 2) return "SDBM";
+    if (hashType == 3) return "XOR";
+    if (hashType == 4) return "SUM";
+    return "POWER";
+}
+
+void hash1::printStats()
+{
+    int empty = 0;
+    int maxLen = 0;
+    float sum = 0.0;
+    for (int i = 0; i < numSlots; i++)
+    {
+        int len = hashtable[i].getLength();
+        sum += len;
+        if (len == 0) empty++;
+        if (len > maxLen) maxLen = len;
+    }
+    float mean = sum / numSlots;
+    float sdSum = 0.0;
+    for (int i = 0; i < numSlots; i++)
+    {
+        float d = hashtable[i].getLength() - mean;
+        sdSum += d * d;
+    }
+    float sd = sqrt(sdSum / numSlots);
+    float load = 0.0;
+    if (numSlots > 0) load = ((float)inserted) / ((float)numSlots);
+    cout << "Hash Function: " << getHashTypeName() << endl;
+    cout << "Total Inserted: " << inserted << endl;
+    cout << "Collisions: " << collisions << endl;
+    cout << "Empty Slots: " << empty << endl;
+    cout << "Max Bucket Length: " << maxLen << endl;
+    cout << "Average Bucket Length: " << mean << endl;
+    cout << "Standard Deviation: " << sd << endl;
+    cout << "Load Factor: " << load << endl;
 }

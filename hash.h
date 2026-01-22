@@ -38,11 +38,14 @@ class hash1
 {
     public:
     
-    hash1(int num): numSlots(num){}
+    hash1(int num): numSlots(num), hashType(0), inserted(0), collisions(0){}
     void add(string key);
     void printTable(int length);
     void printLengths();
     void calculateSD();
+    void setHashType(int t);
+    string getHashTypeName();
+    void printStats();
     
     private:
 
@@ -54,6 +57,14 @@ class hash1
 
     int power(int i, int j);
     int hashFunction(string key, int numSlots);
+    int hashFunctionPower(string key, int slotsNum);
+    int hashFunctionDJB2(string key, int slotsNum);
+    int hashFunctionSDBM(string key, int slotsNum);
+    int hashFunctionXOR(string key, int slotsNum);
+    int hashFunctionSUM(string key, int slotsNum);
+    int hashType;
+    int inserted;
+    long collisions;
 
 };
 

@@ -1,2 +1,2 @@
 all:
-	g++ -o encoder main.cpp hash.cpp
+	g++ -std=c++11 -O2 -o encoder main.cpp hash.cpp
